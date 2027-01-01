@@ -91,8 +91,8 @@ const ACT = {
   save: b => { const f = b.dataset.src === 'file' ? V.D.files[b.dataset.id] : V.D.challenges.find(c => c.id === b.dataset.id); saveFile((f.path ?? f.file).split('/').pop(), f.text ?? f.source); },
   bookmark: b => toggle('bm_' + b.dataset.id), done: b => toggle('done_' + b.dataset.id, true), codedone: b => toggle('code_' + b.dataset.id, true),
   rate: b => { S.set('conf_' + b.dataset.id, +b.dataset.v, true); render(true); },
-  daily: b => start(V.lesson(b.dataset.id).title, V.lesson(b.dataset.id).mcq.map(q => q.id), 10, +b.dataset.day),
-  weekly: () => start('Week 1 test', shuffle(V.mcqs()).slice(0, 50).map(q => q.id), 60),
+  daily: b => start(V.lesson(b.dataset.id).title, V.lesson(b.dataset.id).mcq.map(q => q.id), V.lesson(b.dataset.id).mcq.length > 5 ? 10 : 5, +b.dataset.day),
+  weekly: b => { const q = shuffle(V.weekMcqs(+b.dataset.week)).slice(0, 50); start(`Week ${b.dataset.week} test`, q.map(x => x.id), q.length > 30 ? 60 : 25); },
   wrong: () => start('Revision of wrong answers', S.keys('wrong_').filter(k => S.get(k)).map(k => k.slice(6)), 0),
   prev: () => { quiz.i--; quiz.confirm = false; saveQuiz(); render(); }, next: () => { quiz.i++; quiz.confirm = false; saveQuiz(); render(); },
   submit: () => { if (!quiz.confirm && quiz.items.some(x => x.pick === null)) { quiz.confirm = true; const i = quiz.items.findIndex(x => x.pick === null); toast(`Question ${i + 1} has no answer. Press again to submit.`); render(true); } else finish(); },
@@ -135,8 +135,8 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'find') { term = $('#q').value; location.hash === '#search' ? render() : (location.hash = 'search'); $('#q').blur(); }
   if (e.target.id === 'quizform') {
-    const ids = [...e.target.querySelectorAll('[name=t]:checked')].flatMap(c => V.lesson(c.value).mcq.map(q => q.id));
-    if (!ids.length) return toast('Choose at least one topic.');
+    const ids = [...e.target.querySelectorAll('[name=t]:checked')].flatMap(c => V.weekMcqs(+c.value).map(q => q.id));
+    if (!ids.length) return toast('Choose at least one week.');
     start('Practice quiz', shuffle(ids).slice(0, +$('#count').value), +$('#mins').value);
   }
 });

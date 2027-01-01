@@ -4,11 +4,12 @@ An eight-week training site for .NET developers moving into generative AI, with 
 
 **Open it:** https://jaroli20kritik.github.io/ai-developer-academy/
 
-Milestone 1 is complete: the platform, Week 1 (7 lessons), 70 MCQs, 80 interview questions, 10 coding challenges and a full ASP.NET Core chatbot project. Later weeks show the plan only. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+There is a lesson for each of the 56 days, with worked examples in simple English and Hinglish. Week 1 has full-length lessons; weeks 2 to 8 have shorter core lessons. Also included: 217 MCQs, 178 interview questions, 10 coding challenges and one complete ASP.NET Core project. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) for what is still missing.
 
 Progress is saved in your own browser. Use **Progress tracker > Backup** to move it to another device.
 
 ## Run locally
+    node verify.mjs   # optional: runs the examples, needs .NET 10 and Python
     node build.mjs
     npx serve docs
 

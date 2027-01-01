@@ -30,6 +30,7 @@ main:focus-visible{outline:0}main{padding:28px 20px 80px;max-width:1040px;outlin
 @media(min-width:900px){body{display:grid;grid-template-columns:230px minmax(0,1fr)}header{grid-column:1/-1}nav{position:sticky;top:64px;align-self:start;height:calc(100vh - 64px);overflow:auto;padding:16px 0;border-right:1px solid var(--rule)}#menu,#theme2{display:none}main{padding:36px 44px 90px}}
 @media(max-width:899px){nav{display:none;position:fixed;inset:64px 0 0;z-index:4;background:var(--bg);overflow:auto;padding:8px 0 40px}nav.open{display:block}header{flex-wrap:nowrap}#theme{display:none}}
 @media(max-width:560px){.brand{font-size:15px}#find{max-width:150px}header{gap:8px;padding-inline:12px}header button{padding:8px 12px}}
+.cap{font-size:14px;color:var(--dim);margin:-6px 0 14px}.cap.ok{color:var(--green);margin:0 0 6px}
 /* dashboard */
 .dash{display:grid;gap:32px}@media(min-width:1040px){.dash{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
 .map svg{width:100%;height:auto;display:block;max-width:600px}.map text{font:600 11.5px Figtree,system-ui,sans-serif;fill:var(--ink)}.map a:focus-visible circle{stroke:var(--blue)}
@@ -50,3 +51,4 @@ table{width:100%;border-collapse:collapse;margin-bottom:16px}th,td{text-align:le
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:block;padding:10px 0;border-bottom:1px solid var(--rule)}.stack td{display:block;border:0;padding:3px 0}.stack td:before{content:attr(data-l);display:block;font-size:13px;color:var(--dim)}}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:22px;opacity:0;pointer-events:none;transition:opacity .2s;width:max-content;max-width:90vw;z-index:9}#toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.code[data-lang=text] pre,.code[data-lang=json] pre{white-space:pre-wrap;overflow-wrap:break-word}

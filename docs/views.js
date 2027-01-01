@@ -14,9 +14,9 @@ const bookmark = (id, label = 'Bookmark') => `<button data-act="bookmark" data-i
 // ---------- progress figures ----------
 export const dayItems = n => n <= 7
   ? [['lesson', 'Study the lesson and mark it complete'], ['mcq', 'Answer the 10 daily MCQs'], ['iq', 'Answer 5 interview questions aloud'], ['code', 'Finish the coding exercise'], ['task', 'Do the practical task'], ['rev', 'Go through the revision checklist']]
-  : [['task', 'Do the practical task']];
+  : [['lesson', 'Study the lesson and mark it complete'], ['mcq', 'Answer the daily MCQs'], ['iq', 'Answer the interview questions aloud'], ['task', 'Do the practical task']];
 export const dayDone = (n, k) => {
-  if (n <= 7 && k === 'lesson') return !!S.get('done_' + D.week1[n - 1].lesson);
+  if (k === 'lesson') return !!S.get('done_' + D.lessons[n - 1].id);
   if (n <= 7 && k === 'code') return !!S.get('code_' + D.week1[n - 1].exercise);
   return !!S.get(`day_${n}_${k}`);
 };
@@ -36,7 +36,7 @@ export function stats() {
     avg: q.length ? Math.round(q.reduce((s, z) => s + z.pct, 0) / q.length) : null, code: D.challenges.filter(c => S.get('code_' + c.id)).length,
     projects: D.guide.every((_, i) => S.get('proj_chatbot_' + i)) ? 1 : 0, next, weak, by };
 }
-const dayInfo = n => n <= 7 ? { focus: lesson(D.week1[n - 1].lesson).title, task: D.week1[n - 1].task } : D.later[Math.floor((n - 8) / 7)][(n - 8) % 7];
+const dayInfo = n => n <= 7 ? { focus: lesson(D.week1[n - 1].lesson).title, task: D.week1[n - 1].task } : { focus: D.lessons[n - 1].title, task: D.later[Math.floor((n - 8) / 7)][(n - 8) % 7].task };
 
 function metro(next) {
   const W = 360, L = 30, R = 330, H = 50, step = (R - L) / 6; let svg = '';
@@ -55,8 +55,8 @@ function metro(next) {
   return `<div class="map"><svg viewBox="0 0 ${W} ${34 + 7 * H + 20}" role="group" aria-label="Course map, 56 days in 8 weeks">${svg}</svg></div>`;
 }
 const checklist = n => dayItems(n).map(([k, t]) => {
-  const auto = n <= 7 && (k === 'lesson' || k === 'code'), w = D.week1[n - 1];
-  const to = n > 7 ? '' : { lesson: link('lesson-' + w.lesson, 'Open'), mcq: `<button data-act="daily" data-id="${w.lesson}" data-day="${n}">Start</button>`, iq: link('lesson-' + w.lesson + '--iq', 'Open'), code: link('code-' + w.exercise, 'Open'), task: '', rev: link('lesson-' + w.lesson + '--revision', 'Open') }[k];
+  const auto = k === 'lesson' || k === 'code', w = D.week1[n - 1], id = D.lessons[n - 1].id;
+  const to = { lesson: link('lesson-' + id, 'Open'), mcq: `<button data-act="daily" data-id="${id}" data-day="${n}">Start</button>`, iq: link('lesson-' + id + '--iq', 'Open'), code: w ? link('code-' + w.exercise, 'Open') : '', task: '', rev: link('lesson-' + id + '--revision', 'Open') }[k];
   return `<label class="check"><input type="checkbox" ${dayDone(n, k) ? 'checked' : ''} ${auto ? 'disabled' : `data-act="day" data-key="day_${n}_${k}"`}><span>${t}${auto ? ' <small class="dim">(ticks when you mark it there)</small>' : ''}</span>${to}</label>`;
 }).join('');
 
@@ -73,39 +73,44 @@ export function dashboard() {
 }
 const weakList = s => s.weak.length ? `<ul class="list">${s.weak.map(w => { const l = D.lessons.find(x => x.title === w.t); return `<li>${l ? link('lesson-' + l.id, esc(w.t)) : esc(w.t)} <span class="bad">${w.p !== undefined ? w.p + '% in quizzes' : w.low + ' weak interview answers'}</span></li>`; }).join('')}</ul>` : '<p>Nothing yet. Topics appear here when your quiz score is below 70%, or you rate two or more answers as weak.</p>';
 
-export const roadmap = () => `<h1>Learning roadmap</h1><p>Eight weeks, about two hours a day. Week 1 lessons are complete. Later weeks show the plan now, and their lessons are added milestone by milestone.</p>${metro(stats().next)}
-  ${D.weeks.map((w, i) => `<h2>Week ${w.n}: ${esc(w.title)}</h2><p class="dim">${i ? `Lessons arrive in milestone ${w.milestone}.` : 'Lessons, questions and labs are ready.'}</p><ul class="list">${Array.from({ length: 7 }, (_, j) => i * 7 + j + 1).map(n => `<li>${link('day-' + n, 'Day ' + n)}: ${esc(dayInfo(n).focus)} ${dayComplete(n) ? '<span class="ok">Complete</span>' : ''}</li>`).join('')}</ul>`).join('')}`;
+export const roadmap = () => `<h1>Learning roadmap</h1><p>Eight weeks, about two hours a day. Every day has a lesson with a simple explanation, Hinglish and worked examples. Week 1 goes deepest. Weeks 2 to 8 have shorter core lessons, which will grow.</p>${metro(stats().next)}
+  ${D.weeks.map((w, i) => `<h2>Week ${w.n}: ${esc(w.title)}</h2><p class="dim">${i ? 'Seven core lessons with examples and questions.' : 'Seven full lessons with C# labs.'}</p><ul class="list">${Array.from({ length: 7 }, (_, j) => i * 7 + j + 1).map(n => `<li>${link('day-' + n, 'Day ' + n)}: ${esc(dayInfo(n).focus)} ${dayComplete(n) ? '<span class="ok">Complete</span>' : ''}</li>`).join('')}</ul>`).join('')}`;
 
 export function plan() { const s = stats(); return `<h1>Daily study plan</h1><p>You are on day ${s.next}. Work in order, or open any day.</p><div class="row">${link('day-' + s.next, 'Continue with day ' + s.next, 'btn main')}</div>${D.weeks.map((w, i) => `<details ${Math.floor((s.next - 1) / 7) === i ? 'open' : ''}><summary>Week ${w.n}: ${esc(w.title)}</summary><div><ul class="list">${Array.from({ length: 7 }, (_, j) => i * 7 + j + 1).map(n => `<li>${link('day-' + n, 'Day ' + n)}: ${esc(dayInfo(n).focus)} ${dayComplete(n) ? '<span class="ok">Complete</span>' : ''}</li>`).join('')}</ul></div></details>`).join('')}`; }
 
+const recap = l => l.html.revision ?? l.html.remember;
+export const weekOf = l => Math.ceil(l.day / 7);
+export const weekMcqs = n => D.lessons.filter(l => weekOf(l) === n).flatMap(l => l.mcq);
+const weekTest = w => `<h2>End of week ${w.n}</h2><p>The weekly test has ${Math.min(50, weekMcqs(w.n).length)} questions from this week. Aim for 80%, then revise every wrong answer.</p><div class="row"><button class="main" data-act="weekly" data-week="${w.n}">Start the week ${w.n} test</button>${link('revision', 'Revise weak areas', 'btn')}</div>`;
 export function day(n) {
   if (!(n >= 1 && n <= 56)) return missing();
-  const d = dayInfo(n), w = D.weeks[Math.floor((n - 1) / 7)], nav = `<div class="row">${n > 1 ? link('day-' + (n - 1), 'Previous day', 'btn') : ''}${n < 56 ? link('day-' + (n + 1), 'Next day', 'btn') : ''}</div>`;
-  if (n > 7) return `<p class="dim">Day ${n}, week ${w.n}</p><h1>${esc(d.focus)}</h1><p>The lesson, MCQs and interview questions for this day arrive in milestone ${w.milestone}. You can already do the practical task.</p><h2>Practical task</h2><p>${esc(d.task)}.</p>${checklist(n)}${nav}`;
+  const d = dayInfo(n), w = D.weeks[Math.floor((n - 1) / 7)], test = n % 7 ? '' : weekTest(w), nav = `<div class="row">${n > 1 ? link('day-' + (n - 1), 'Previous day', 'btn') : ''}${n < 56 ? link('day-' + (n + 1), 'Next day', 'btn') : ''}</div>`;
+  if (n > 7) return `<p class="dim">Day ${n}, week ${w.n}</p><h1>${esc(d.focus)}</h1><div class="row">${link('lesson-' + D.lessons[n - 1].id, 'Open the lesson', 'btn main')}</div><h2>What you will remember</h2>${recap(D.lessons[n - 1])}<h2>Today's checklist</h2>${checklist(n)}<h2>Practical task</h2><p>${esc(d.task)}.</p>${test}${nav}`;
   const l = lesson(D.week1[n - 1].lesson), c = D.challenges.find(x => x.id === D.week1[n - 1].exercise);
   return `<p class="dim">Day ${n}, week 1. About ${l.mins + 45} minutes</p><h1>${esc(l.title)}</h1><h2>Learning objectives</h2><p>After today you can explain these points without notes.</p>${l.html.revision}
   <h2>Today's checklist</h2>${checklist(n)}<h2>Coding exercise</h2><p>${link('code-' + c.id, esc(c.title))}: ${c.problem}</p><h2>Practical task</h2><p>${esc(d.task)}</p>
-  ${n === 7 ? `<h2>End of week 1</h2><p>The weekly test takes 50 of the 70 questions, with a 60-minute timer. Aim for 80%. Then revise every wrong answer.</p><div class="row"><button class="main" data-act="weekly">Start the 50-question test</button>${link('revision', 'Revise weak areas', 'btn')}</div><h3>Weekly coding challenge</h3><p>Combine <code>Chunk</code>, <code>Cosine</code> and <code>Fuse</code> in one console app. Load a text file, split it, score each chunk by shared words and by the cosine of its word counts, fuse the two rankings, and print the best three chunks for a question. You have built hybrid search without a model.</p>` : ''}${nav}`;
+  ${n === 7 ? `${test}<h3>Weekly coding challenge</h3><p>Combine <code>Chunk</code>, <code>Cosine</code> and <code>Fuse</code> in one console app. Load a text file, split it, score each chunk by shared words and by the cosine of its word counts, fuse the two rankings, and print the best three chunks for a question. You have built hybrid search without a model.</p>` : ''}${nav}`;
 }
 
-export const modules = () => `<h1>Study modules</h1><p>12 modules and ${stats().topics} topics. Linked topics are ready to study. The others name the milestone in which they arrive.</p><ul class="list">${D.modules.map(m => { const r = m.topics.filter(t => t.lesson).length, d = m.topics.filter(t => t.lesson && S.get('done_' + t.lesson)).length; return `<li><h3 style="margin-top:0">${link('module-' + m.id, `${m.id}. ${esc(m.title)}`)}</h3><p class="dim">${m.topics.length} topics, ${r ? `${r} ready, ${d} completed` : `planned for milestone ${m.milestone}`}</p></li>`; }).join('')}</ul>`;
+export const modules = () => `<h1>Study modules</h1><p>12 modules and ${stats().topics} topics. Linked topics are ready to study. The others are still to be written.</p><ul class="list">${D.modules.map(m => { const r = m.topics.filter(t => t.lesson).length, d = m.topics.filter(t => t.lesson && S.get('done_' + t.lesson)).length; return `<li><h3 style="margin-top:0">${link('module-' + m.id, `${m.id}. ${esc(m.title)}`)}</h3><p class="dim">${m.topics.length} topics, ${r ? `${r} ready, ${d} completed` : 'not written yet'}</p></li>`; }).join('')}</ul>`;
 export function module(id) {
   const m = D.modules.find(x => x.id === +id); if (!m) return missing();
-  return `<p>${link('modules', 'All modules')}</p><h1>${esc(m.title)}</h1><ul class="list">${m.topics.map(t => `<li>${t.lesson ? `${link('lesson-' + t.lesson, esc(t.name))} ${S.get('done_' + t.lesson) ? '<span class="ok">Complete</span>' : ''}<br><small class="dim">Lesson: ${esc(lesson(t.lesson).title)}</small>` : `${esc(t.name)}<br><small class="dim">Planned for milestone ${m.milestone}</small>`}</li>`).join('')}</ul>`;
+  return `<p>${link('modules', 'All modules')}</p><h1>${esc(m.title)}</h1><ul class="list">${m.topics.map(t => `<li>${t.lesson ? `${link('lesson-' + t.lesson, esc(t.name))} ${S.get('done_' + t.lesson) ? '<span class="ok">Complete</span>' : ''}<br><small class="dim">Lesson: ${esc(lesson(t.lesson).title)}</small>` : `${esc(t.name)}<br><small class="dim">Not written yet</small>`}</li>`).join('')}</ul>`;
 }
 
 export const question = (q, open) => `<details id="${q.id}" ${open ? 'open' : ''}><summary>${esc(q.q)}<br><span class="tag">${q.level}</span><span class="tag">${esc(q.topic)}</span>${S.get('conf_' + q.id) ? `<span class="tag">${['', 'Weak', 'Okay', 'Strong'][S.get('conf_' + q.id)]}</span>` : ''}</summary><div>${answer(q)}<div class="row" role="group" aria-label="Rate your answer">${rate(q.id)}${bookmark(q.id)}</div></div></details>`;
 export const rate = id => ['Weak', 'Okay', 'Strong'].map((t, i) => `<button data-act="rate" data-id="${id}" data-v="${i + 1}" class="${S.get('conf_' + id) === i + 1 ? 'on' : ''}">${t}</button>`).join('');
 export const answer = q => `<p>${q.a}</p>${q.code}<p><strong>Real-world example.</strong> ${q.x}</p><p><strong>Likely follow-ups.</strong> ${q.f}</p><p><strong>What the interviewer expects.</strong> ${q.e}</p>`;
 
-const PARTS = [['intro', 'Introduction'], ['why', 'Why it matters'], ['hinglish', 'Simple Hinglish'], ['technical', 'Technical detail'], ['analogy', 'Analogy'], ['diagram', 'Diagram'], ['steps', 'Step by step'], ['code', 'C# lab'], ['lines', 'Code explained'], ['usecase', 'Project use case'], ['mistakes', 'Common mistakes'], ['practices', 'Best practices'], ['iq', 'Interview questions'], ['mcq', 'MCQs'], ['assignment', 'Assignment'], ['revision', 'Quick revision'], ['sources', 'Official sources']];
+const PARTS = [['intro', 'Introduction'], ['why', 'Why it matters'], ['hinglish', 'Simple Hinglish'], ['technical', 'Technical detail'], ['analogy', 'Analogy'], ['diagram', 'Diagram'], ['steps', 'Step by step'], ['example', 'Worked example'], ['code', 'C# lab'], ['lines', 'Code explained'], ['usecase', 'Project use case'], ['mistakes', 'Common mistakes'], ['practices', 'Best practices'], ['iq', 'Interview questions'], ['mcq', 'MCQs'], ['assignment', 'Assignment'], ['revision', 'Quick revision'], ['sources', 'Official sources']];
+const CORE = [['simple', 'Simple explanation'], ['hinglish', 'Hinglish'], ['diagram', 'Diagram'], ['example', 'Worked examples'], ['mistakes', 'Common mistakes'], ['iq', 'Interview questions'], ['mcq', 'MCQs'], ['remember', 'Remember'], ['sources', 'Official sources']];
 export function lessonPage(id) {
   const l = lesson(id); if (!l) return missing();
-  const i = D.lessons.indexOf(l), done = S.get('done_' + id), best = quizzes().filter(z => z.topics?.[l.title]).map(z => pct(...z.topics[l.title]));
+  const i = D.lessons.indexOf(l), parts = (l.core ? CORE : PARTS).filter(([k]) => k !== 'diagram' || l.diagram), done = S.get('done_' + id), best = quizzes().filter(z => z.topics?.[l.title]).map(z => pct(...z.topics[l.title]));
   const body = k => k === 'diagram' ? diagram(l.diagram) : k === 'hinglish' ? `<div class="hin" lang="hi-Latn">${l.html[k]}</div>` : k === 'iq' ? l.iq.map(q => question(q)).join('')
-    : k === 'mcq' ? `<p>10 questions, shown one at a time with explanations at the end.${best.length ? ` Your best score here is ${Math.max(...best)}%.` : ''}</p><button class="main" data-act="daily" data-id="${id}" data-day="${i + 1}">Start the MCQs</button>` : l.html[k];
-  return `<p class="dim">${link('module-' + l.module, `Module ${l.module}`)}, about ${l.mins} minutes</p><h1>${esc(l.title)}</h1><div class="toc">${PARTS.map(([k, t]) => link(`lesson-${id}--${k}`, t)).join('')}</div>
-  ${PARTS.map(([k, t]) => `<section id="part-${k}"><h2>${t}</h2>${body(k)}</section>`).join('')}
+    : k === 'mcq' ? `<p>${l.mcq.length} questions, shown one at a time with explanations at the end.${best.length ? ` Your best score here is ${Math.max(...best)}%.` : ''}</p><button class="main" data-act="daily" data-id="${id}" data-day="${i + 1}">Start the MCQs</button>` : l.html[k];
+  return `<p class="dim">${link('day-' + l.day, 'Day ' + l.day)}, ${link('module-' + l.module, `module ${l.module}`)}, about ${l.mins} minutes</p><h1>${esc(l.title)}</h1><div class="toc">${parts.map(([k, t]) => link(`lesson-${id}--${k}`, t)).join('')}</div>
+  ${parts.map(([k, t]) => `<section id="part-${k}"><h2>${t}</h2>${body(k)}</section>`).join('')}
   <h2>Your notes</h2><textarea id="note" data-key="note_${id}" aria-label="Your notes" placeholder="Saved as you type">${esc(S.get('note_' + id) || '')}</textarea>
   <div class="row"><button class="${done ? 'on' : 'main'}" data-act="done" data-id="${id}">${done ? 'Completed. Undo' : 'Mark lesson complete'}</button>${bookmark(id)}${D.lessons[i + 1] ? link('lesson-' + D.lessons[i + 1].id, 'Next: ' + esc(D.lessons[i + 1].title), 'btn') : ''}</div>`;
 }
@@ -123,8 +128,8 @@ export function interviewPage(f) {
 // ---------- quiz ----------
 export function quizHome() {
   const h = quizzes(), wrong = S.keys('wrong_').filter(k => S.get(k)).length;
-  return `<h1>MCQ practice</h1><p>${mcqs().length} questions in the bank. Question and option order change each time.</p><form id="quizform"><h2>Build a quiz</h2><fieldset style="border:0;padding:0;margin:0"><legend class="dim">Topics</legend>${D.lessons.map(l => `<label class="check"><input type="checkbox" name="t" value="${l.id}" checked><span>${esc(l.title)}</span></label>`).join('')}</fieldset>
-  <div class="filters"><label>Questions<select id="count"><option>10</option><option>20</option><option>50</option><option value="70">All 70</option></select></label><label>Time limit<select id="mins"><option value="0">No limit</option><option value="10" selected>10 minutes</option><option value="25">25 minutes</option><option value="60">60 minutes</option></select></label></div><div class="row"><button class="main">Start quiz</button><button type="button" data-act="weekly">Week 1 test, 50 questions</button>${wrong ? `<button type="button" data-act="wrong">Revise ${wrong} wrong ${wrong === 1 ? 'answer' : 'answers'}</button>` : ''}</div></form>
+  return `<h1>MCQ practice</h1><p>${mcqs().length} questions in the bank. Question and option order change each time.</p><form id="quizform"><h2>Build a quiz</h2><fieldset style="border:0;padding:0;margin:0"><legend class="dim">Weeks</legend>${D.weeks.map(w => `<label class="check"><input type="checkbox" name="t" value="${w.n}" ${w.n === Math.ceil(stats().next / 7) ? 'checked' : ''}><span>Week ${w.n}: ${esc(w.title)} (${weekMcqs(w.n).length})</span></label>`).join('')}</fieldset>
+  <div class="filters"><label>Questions<select id="count"><option>10</option><option>20</option><option>50</option><option value="999">All chosen</option></select></label><label>Time limit<select id="mins"><option value="0">No limit</option><option value="10" selected>10 minutes</option><option value="25">25 minutes</option><option value="60">60 minutes</option></select></label></div><div class="row"><button class="main">Start quiz</button>${wrong ? `<button type="button" data-act="wrong">Revise ${wrong} wrong ${wrong === 1 ? 'answer' : 'answers'}</button>` : ''}</div></form>
   <h2>History</h2>${h.length ? `<ul class="list">${h.slice(0, 20).map(z => `<li><strong>${z.pct}%</strong> ${esc(z.title)}, ${z.right} of ${z.total}<br><small class="dim">${new Date(z.at).toLocaleString()}</small></li>`).join('')}</ul>` : '<p>Your results will be listed here.</p>'}`;
 }
 export function quizRun(z) {
@@ -155,10 +160,10 @@ export function code(id) {
 }
 
 // ---------- projects, diagrams, glossary ----------
-export const projects = () => `<h1>Practical projects</h1><ul class="list">${D.projects.map(p => `<li><h3 style="margin-top:0">${link('project-' + p.id, `Project ${p.n}: ${esc(p.title)}`)}</h3><p class="dim">${p.ready ? `Full guide with tested code. ${D.guide.filter((_, i) => S.get('proj_chatbot_' + i)).length} of ${D.guide.length} sections done.` : `Brief only. The full guide arrives in milestone ${p.milestone}.`}</p></li>`).join('')}</ul>`;
+export const projects = () => `<h1>Practical projects</h1><ul class="list">${D.projects.map(p => `<li><h3 style="margin-top:0">${link('project-' + p.id, `Project ${p.n}: ${esc(p.title)}`)}</h3><p class="dim">${p.ready ? `Full guide with tested code. ${D.guide.filter((_, i) => S.get('proj_chatbot_' + i)).length} of ${D.guide.length} sections done.` : 'Brief and design lesson. The full source is still to come.'}</p></li>`).join('')}</ul>`;
 export function project(id) {
   const p = D.projects.find(x => x.id === id); if (!p) return missing();
-  if (!p.ready) { const d = D.diagrams.find(x => x.id === p.diagram); return `<p>${link('projects', 'All projects')}</p><h1>${esc(p.title)}</h1><p>This is the brief. The database design, code, tests and deployment guide arrive in milestone ${p.milestone}.</p><h2>What you will build</h2><ul>${p.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ul><h2>Related architecture</h2><p>${esc(d.text)}</p>${diagram(d.code)}`; }
+  if (!p.ready) { const d = D.diagrams.find(x => x.id === p.diagram); return `<p>${link('projects', 'All projects')}</p><h1>${esc(p.title)}</h1><p>This is the brief. ${link('lesson-' + { pdf: 'chat-with-pdf', enterprise: 'agent-eval', agent: 'agent-eval', invoice: 'invoice-extraction' }[id], 'The lesson')} explains the design. The full source code and tests are still to come.</p><h2>What you will build</h2><ul>${p.brief.map(b => `<li>${esc(b)}</li>`).join('')}</ul><h2>Related architecture</h2><p>${esc(d.text)}</p>${diagram(d.code)}`; }
   return `<p>${link('projects', 'All projects')}</p><h1>${esc(p.title)}</h1><p>A streaming chatbot with no NuGet packages. Work through the sections and tick each one yourself.</p>${D.guide.map((g, i) => `<section><h2>${esc(g.title)}</h2>${g.title === 'Architecture' ? diagram(D.diagrams.find(d => d.id === 'openai').code) : ''}${g.files ? `<p>Type the files in this order, or save them. Keep the folder names.</p>${D.files.map((f, j) => `<details><summary>${esc(f.path)}</summary><div>${codeBox(f.text, f.path.endsWith('.cs') ? 'csharp' : 'text')}<button data-act="save" data-src="file" data-id="${j}">Save file</button></div></details>`).join('')}` : g.html}<label class="check"><input type="checkbox" data-act="day" data-key="proj_chatbot_${i}" ${S.get('proj_chatbot_' + i) ? 'checked' : ''}><span>I have finished this section</span></label></section>`).join('')}`;
 }
 export const diagrams = () => `<h1>Architecture diagrams</h1><p>Practise drawing these from memory. Interviewers often hand you a whiteboard.</p><div class="toc">${D.diagrams.map(d => link('diagrams--' + d.id, esc(d.title))).join('')}</div>${D.diagrams.map(d => `<section id="part-${d.id}"><h2>${esc(d.title)}</h2><p>${esc(d.text)}</p>${diagram(d.code)}</section>`).join('')}`;
@@ -170,7 +175,7 @@ export function revision() {
   const s = stats(), low = interview().filter(q => S.get('conf_' + q.id) === 1), bm = interview().filter(q => marked(q.id)), bl = D.lessons.filter(l => marked(l.id)), notes = D.lessons.filter(l => S.get('note_' + l.id)), wrong = S.keys('wrong_').filter(k => S.get(k)).length;
   return `<h1>Revision notes</h1><h2>Weak areas</h2>${weakList(s)}${wrong ? `<button class="main" data-act="wrong">Revise ${wrong} wrong ${wrong === 1 ? 'answer' : 'answers'}</button>` : ''}
   ${low.length ? `<h2>Questions you rated weak</h2>${low.map(q => question(q)).join('')}` : ''}${bm.length || bl.length ? `<h2>Bookmarks</h2>${bl.length ? `<ul class="list">${bl.map(l => `<li>${link('lesson-' + l.id, esc(l.title))}</li>`).join('')}</ul>` : ''}${bm.map(q => question(q)).join('')}` : ''}
-  ${notes.length ? `<h2>Your notes</h2>${notes.map(l => `<h3>${link('lesson-' + l.id, esc(l.title))}</h3><p style="white-space:pre-wrap">${esc(S.get('note_' + l.id))}</p>`).join('')}` : ''}<h2>One-page revision</h2>${D.lessons.map(l => `<h3>${link('lesson-' + l.id, esc(l.title))}</h3>${l.html.revision}`).join('')}`;
+  ${notes.length ? `<h2>Your notes</h2>${notes.map(l => `<h3>${link('lesson-' + l.id, esc(l.title))}</h3><p style="white-space:pre-wrap">${esc(S.get('note_' + l.id))}</p>`).join('')}` : ''}<h2>Revision by week</h2>${D.weeks.map(w => `<details><summary>Week ${w.n}: ${esc(w.title)}</summary><div>${D.lessons.filter(l => weekOf(l) === w.n).map(l => `<h3>${link('lesson-' + l.id, esc(l.title))}</h3>${recap(l)}`).join('')}</div></details>`).join('')}`;
 }
 export function progress() {
   const s = stats(), by = Object.entries(s.by);
@@ -193,7 +198,7 @@ export function mock(m) {
 const strip = h => h.replace(/<button.*?<\/button>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#42;/g, '*').replace(/&#95;/g, '_').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
 let index;
 export function search(term) {
-  index ??= [...D.lessons.flatMap(l => PARTS.filter(([k]) => l.html[k]).map(([k, t]) => ({ h: `lesson-${l.id}--${k}`, t: l.title, k: t, b: strip(l.html[k]) }))), ...interview().map(q => ({ h: 'interview--' + q.id, t: q.q, k: 'Interview question', b: strip(q.a + ' ' + q.x + ' ' + q.f) })), ...D.glossary.map(g => ({ h: 'glossary', g: g.term, t: g.term, k: 'Glossary', b: g.def })), ...D.diagrams.map(d => ({ h: 'diagrams--' + d.id, t: d.title, k: 'Diagram', b: d.text })), ...D.challenges.map(c => ({ h: 'code-' + c.id, t: c.title, k: 'Coding challenge', b: strip(c.problem + ' ' + c.why) })), ...D.guide.filter(g => g.html).map(g => ({ h: 'project-chatbot', t: 'Project 1: ' + g.title, k: 'Project', b: strip(g.html) }))];
+  index ??= [...D.lessons.flatMap(l => (l.core ? CORE : PARTS).filter(([k]) => l.html[k]).map(([k, t]) => ({ h: `lesson-${l.id}--${k}`, t: l.title, k: t, b: strip(l.html[k]) }))), ...interview().map(q => ({ h: 'interview--' + q.id, t: q.q, k: 'Interview question', b: strip(q.a + ' ' + q.x + ' ' + q.f) })), ...D.glossary.map(g => ({ h: 'glossary', g: g.term, t: g.term, k: 'Glossary', b: g.def })), ...D.diagrams.map(d => ({ h: 'diagrams--' + d.id, t: d.title, k: 'Diagram', b: d.text })), ...D.challenges.map(c => ({ h: 'code-' + c.id, t: c.title, k: 'Coding challenge', b: strip(c.problem + ' ' + c.why) })), ...D.guide.filter(g => g.html).map(g => ({ h: 'project-chatbot', t: 'Project 1: ' + g.title, k: 'Project', b: strip(g.html) }))];
   const w = term.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = w.length ? index.map(x => { const t = x.t.toLowerCase(), b = x.b.toLowerCase(); return w.every(y => t.includes(y) || b.includes(y)) ? { x, s: w.reduce((a, y) => a + (t.includes(y) ? 5 : 0) + Math.min(3, b.split(y).length - 1), 0) } : null; }).filter(Boolean).sort((a, b) => b.s - a.s) : [];
   return `<h1>Search</h1><p role="status">${w.length ? `${hits.length} results for "${esc(term)}"` : 'Type a word in the search box above.'}</p><ul class="list">${hits.slice(0, 40).map(({ x }) => { const p = Math.max(0, x.b.toLowerCase().indexOf(w[0]) - 60); return `<li><a href="#${x.h}" ${x.g ? `data-act="term" data-term="${esc(x.g)}"` : ''}>${esc(x.t)}</a> <span class="tag">${x.k}</span><br><span class="small dim">${p ? '…' : ''}${esc(x.b.slice(p, p + 170))}…</span></li>`; }).join('')}</ul>${hits.length > 40 ? '<p>Showing the best 40. Add a word to narrow it down.</p>' : ''}`;

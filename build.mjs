@@ -17,7 +17,7 @@ function md(text) {
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
     if (!l.trim()) { i++; continue; }
-    if (l.startsWith('```')) { const b = []; const lang = l.slice(3) || 'text'; i++; while (!lines[i].startsWith('```')) b.push(lines[i++]); i++; out.push(codeBlock(b.join('\n'), lang)); continue; }
+    if (l.startsWith('```')) { const b = []; const [lang = 'text', run] = l.slice(3).trim().split(' '); i++; while (!lines[i].startsWith('```')) b.push(lines[i++]); i++; out.push(lang === 'out' ? `<p class="cap ok">Real output. This example was run before publishing.</p><pre class="out">${esc(b.join('\n'))}</pre>` : codeBlock(b.join('\n'), lang) + (/csharp|python/.test(lang) && !run ? '<p class="cap">Based on the official docs. Not run here, because it needs packages, a key or a service.</p>' : '')); continue; }
     if (l.startsWith('@out:')) { out.push(`<pre class="out">${esc(read(`labs/${l.slice(5)}.out`).trim())}</pre>`); i++; continue; }
     if (l.startsWith('|')) { const r = []; while (lines[i]?.startsWith('|')) r.push(lines[i++].slice(1, -1).split('|').map(c => inline(c.trim()))); out.push(`<table class="stack"><thead><tr>${r[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${r.slice(2).map(x => `<tr>${x.map((c, j) => `<td data-l="${r[0][j]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`); continue; }
     const kind = /^- /.test(l) ? 'ul' : /^\d+\. /.test(l) ? 'ol' : null;
@@ -57,6 +57,32 @@ const lessons = C.week1.map(([id]) => {
   html.code = `<p>File: <code>labs/${meta.code}</code>. Run it with <code>dotnet run ${meta.code}</code> on the .NET 10 SDK. The <code>PublishAot=false</code> line skips the native compiler, so the file runs without downloading packages.</p>${codeBlock(read(`labs/${meta.code}`))}<p>Real output from .NET 10:</p><pre class="out">${esc(read(`labs/${meta.code.replace('.cs', '.out')}`).trim())}</pre>`;
   return { id, title: meta.title, module: +meta.module, mins: +meta.mins, diagram: s.diagram, html, iq, mcq };
 });
+
+// --- daily lessons: content/days/wN.md ---
+const split = (text, mark) => text.split(new RegExp(`^${mark} `, 'm')).slice(1);
+const examples = Object.fromEntries(split(read('content/days/w1-examples.md'), '@@').map(b => { const i = b.indexOf('\n'); return [b.slice(0, i).trim(), b.slice(i + 1)]; }));
+for (const l of lessons) { need(examples[l.id], `${l.id} lacks a worked example`); l.html.example = md(examples[l.id]); l.day = lessons.indexOf(l) + 1; }
+const DAY_PARTS = ['simple', 'hinglish', 'example', 'mistakes', 'remember', 'iq', 'mcq'];
+const source = { 2: 'https://developers.openai.com/api/docs/guides/prompt-engineering|OpenAI: prompt engineering', 3: 'https://developers.openai.com/api/docs/guides/text|OpenAI: text generation;https://learn.microsoft.com/dotnet/ai/ichatclient|IChatClient in .NET', 4: 'https://github.com/pgvector/pgvector|pgvector;https://learn.microsoft.com/azure/search/vector-search-overview|Azure AI Search: vectors', 5: 'https://learn.microsoft.com/azure/search/retrieval-augmented-generation-overview|RAG overview, Microsoft;https://learn.microsoft.com/dotnet/ai/evaluation/libraries|.NET evaluation libraries', 6: 'https://learn.microsoft.com/agent-framework/|Microsoft Agent Framework;https://csharp.sdk.modelcontextprotocol.io/concepts/getting-started.html|MCP C# SDK: getting started', 7: 'https://learn.microsoft.com/azure/foundry/|Microsoft Foundry;https://learn.microsoft.com/dotnet/ai/azure-ai-services-authentication|Authenticating .NET AI apps', 8: 'https://docs.python.org/3/tutorial/|The Python tutorial' };
+const topicLinks = [];
+for (let w = 2; w <= 8; w++) for (const block of split(read(`content/days/w${w}.md`), '@@')) {
+  const [head, ...rest] = block.split('\n'), [n, id, title] = head.split(' | ').map(s => s.trim());
+  const body = rest.join('\n'), meta = k => body.match(new RegExp(`^${k}: ?(.*)$`, 'm'))?.[1].trim() || '';
+  const s = Object.fromEntries(body.split(new RegExp(`^## (?=(?:${DAY_PARTS.join('|')})$)`, 'm')).slice(1).map(x => { const i = x.indexOf('\n'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }));
+  for (const p of DAY_PARTS) need(s[p], `day ${n} lacks ${p}`);
+  need(+n === lessons.length + 1, `day ${n} is out of order`);
+  const iq = questions(s.iq, title, id), mcq = mcqs(s.mcq, title, id);
+  need(iq.length >= 2 && mcq.length >= 3, `day ${n}: too few questions`);
+  need(s.example.length > 700, `day ${n}: thin example`);
+  const html = {}; for (const k of ['simple', 'hinglish', 'example', 'mistakes', 'remember']) html[k] = md(s[k]);
+  html.sources = `<ul>${source[w].split(';').map(x => { const [u, t] = x.split('|'); return `<li><a href="${u}" target="_blank" rel="noopener">${t}</a></li>`; }).join('')}</ul>`;
+  const topics = meta('topics') ? meta('topics').split(';').flatMap(g => { const [m, names] = [g.slice(0, g.indexOf(':')), g.slice(g.indexOf(':') + 1)]; return names.split(',').map(t => [+m, t.trim()]); }) : [];
+  for (const t of topics) topicLinks.push([...t, id]);
+  const dia = meta('diagram'); need(!dia || C.diagrams.some(d => d.id === dia), `day ${n}: no diagram ${dia}`);
+  lessons.push({ id, day: +n, core: true, title, module: topics[0]?.[0] || [0, 2, 2, 4, 5, 6, 7, 10, 12][w], mins: 75, diagram: dia ? C.diagrams.find(d => d.id === dia).code : '', html, iq, mcq });
+}
+need(lessons.length === 56, `${lessons.length} lessons, expected 56`);
+for (const [m, name, id] of topicLinks) { const t = C.modules.find(x => x.id === m)?.topics.find(t => t.name === name); need(t, `module ${m} has no topic "${name}"`); if (t && !t.lesson) t.lesson = id; }
 
 const region = (file, tag) => { const m = read(`labs/${file}`).match(new RegExp(`(?://|--) <${tag}>\\n([\\s\\S]*?)(?://|--) </${tag}>`)); need(m, `no region ${tag}`); return m?.[1] ?? ''; };
 const challenges = C.challenges.map(c => ({ ...c, problem: inline(c.problem), why: inline(c.why), solution: codeBlock(region(c.file, c.tag), c.file.endsWith('.sql') ? 'sql' : 'csharp'), source: read(`labs/${c.file}`) }));
