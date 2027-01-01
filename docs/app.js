@@ -153,7 +153,7 @@ for (const b of [$('#theme'), $('#theme2')]) b.onclick = () => { theme = { auto:
 
 S.onChange(() => { const a = document.activeElement; if (!(a && /TEXTAREA|INPUT|SELECT/.test(a.tagName)) && !(route().name === 'quiz' && quiz) && !(route().name === 'mock' && mock)) render(true); });
 try {
-  const load = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  const load = f => fetch(`data/${f}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
   const [lessons, course] = await Promise.all([load('lessons'), load('course')]);
   V.setData({ lessons, ...course }); ready = true; render();
 } catch (err) { main.innerHTML = `<h1>The course did not load</h1><p>Check your connection and reload the page. (${esc(err.message)})</p>`; console.error(err); }
