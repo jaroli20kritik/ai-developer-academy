@@ -1,7 +1,7 @@
 // Boot, routing and events.
-import * as S from './store.js';
-import * as V from './views.js';
-import { esc, pct, shuffle, toast, paint, draw } from './ui.js';
+import * as S from './store.js?v=d7ecc8cc';
+import * as V from './views.js?v=d7ecc8cc';
+import { esc, pct, shuffle, toast, paint, draw } from './ui.js?v=d7ecc8cc';
 const $ = s => document.querySelector(s), main = $('#main');
 const NAV = [['dashboard', 'Dashboard'], ['roadmap', 'Learning roadmap'], ['modules', 'Study modules'], ['plan', 'Daily study plan'], ['interview', 'Interview questions'], ['quiz', 'MCQ practice'], ['coding', 'Coding practice'], ['projects', 'Practical projects'], ['diagrams', 'Architecture diagrams'], ['glossary', 'AI glossary'], ['revision', 'Revision notes'], ['progress', 'Progress tracker'], ['mock', 'Mock interview']];
 const PARENT = { lesson: 'modules', module: 'modules', day: 'plan', code: 'coding', project: 'projects' };

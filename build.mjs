@@ -1,5 +1,6 @@
 // Turns content/ into docs/data/*.json. Fails when content is thin, duplicated or broken.
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import * as C from './content/course.mjs';
 const read = p => fs.readFileSync(p, 'utf8');
 const errors = [];
@@ -104,4 +105,8 @@ fs.mkdirSync('docs/data', { recursive: true });
 const put = (n, d) => fs.writeFileSync(`docs/data/${n}.json`, JSON.stringify(d));
 put('lessons', lessons);
 put('course', { modules: C.modules, weeks: C.weeks, week1: C.week1.map(([lesson, exercise, task]) => ({ lesson, exercise, task })), later: C.later, diagrams: C.diagrams, projects: C.projects, guide, files, glossary, scenarios, challenges });
+// Version stamp, so browsers never mix old and new files after an update.
+const shell = ['index.html', 'app.js', 'views.js', 'ui.js', 'store.js', 'style.css'].map(f => [f, read(`docs/${f}`).replace(/\?v=[0-9a-f]{8}/g, '')]);
+const stamp = crypto.createHash('sha256').update(shell.map(x => x[1]).join('') + read('docs/data/lessons.json') + read('docs/data/course.json')).digest('hex').slice(0, 8);
+for (const [f, t] of shell) fs.writeFileSync(`docs/${f}`, f === 'index.html' ? t.replace(/"(app\.js|style\.css)"/g, `"$1?v=${stamp}"`) : t.replace(/from '(\.\/\w+\.js)'/g, `from '$1?v=${stamp}'`));
 console.log({ lessons: lessons.length, mcq: lessons.flatMap(l => l.mcq).length, interview: lessons.flatMap(l => l.iq).length + scenarios.length, challenges: challenges.length, glossary: glossary.length, diagrams: C.diagrams.length + lessons.length, topics: C.modules.flatMap(m => m.topics).length, topicsReady: C.modules.flatMap(m => m.topics).filter(t => t.lesson).length, correctIsLongest: longest });

@@ -1,6 +1,6 @@
 // One function per page. Each returns HTML; app.js handles events.
-import * as S from './store.js';
-import { esc, pct, bar, codeBox, diagram } from './ui.js';
+import * as S from './store.js?v=d7ecc8cc';
+import { esc, pct, bar, codeBox, diagram } from './ui.js?v=d7ecc8cc';
 export let D = {};                                   // course data
 export const setData = d => { D = d; };
 const COLORS = ['#e6261f', '#0a5cff', '#ffb400', '#00a05a', '#8a4bd6', '#00a3b4', '#e0559a', '#7a8794'];
