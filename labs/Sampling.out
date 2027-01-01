@@ -1,0 +1,5 @@
+T=0.2: approved 99.3 %  pending 0.7 %  rejected 0.0 %  banana 0.0 %
+T=1: approved 66.2 %  pending 24.4 %  rejected 9.0 %  banana 0.4 %
+T=1.8: approved 50.9 %  pending 29.2 %  rejected 16.8 %  banana 3.2 %
+top-p 0.9 keeps: approved 73.1 %, pending 26.9 %
+1000 draws: approved=732, pending=268

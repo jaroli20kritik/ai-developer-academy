@@ -1,0 +1,81 @@
+// Turns content/ into docs/data/*.json. Fails when content is thin, duplicated or broken.
+import fs from 'node:fs';
+import * as C from './content/course.mjs';
+const read = p => fs.readFileSync(p, 'utf8');
+const errors = [];
+const need = (ok, msg) => { if (!ok) errors.push(msg); };
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// --- small Markdown subset ---
+const inline = s => esc(s)
+  .replace(/`([^`]+)`/g, (_, c) => `<code>${c.replace(/\*/g, '&#42;').replace(/_/g, '&#95;')}</code>`)
+  .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>')
+  .replace(/\[([^\]]+)\]\((https:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+const codeBlock = (code, lang = 'csharp') => `<div class="code" data-lang="${lang}"><button data-act="copy">Copy</button><pre><code>${esc(code.trimEnd())}</code></pre></div>`;
+function md(text) {
+  const out = [], lines = text.trim().split('\n');
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (l.startsWith('```')) { const b = []; const lang = l.slice(3) || 'text'; i++; while (!lines[i].startsWith('```')) b.push(lines[i++]); i++; out.push(codeBlock(b.join('\n'), lang)); continue; }
+    if (l.startsWith('@out:')) { out.push(`<pre class="out">${esc(read(`labs/${l.slice(5)}.out`).trim())}</pre>`); i++; continue; }
+    if (l.startsWith('|')) { const r = []; while (lines[i]?.startsWith('|')) r.push(lines[i++].slice(1, -1).split('|').map(c => inline(c.trim()))); out.push(`<table class="stack"><thead><tr>${r[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${r.slice(2).map(x => `<tr>${x.map((c, j) => `<td data-l="${r[0][j]}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`); continue; }
+    const kind = /^- /.test(l) ? 'ul' : /^\d+\. /.test(l) ? 'ol' : null;
+    if (kind) { const re = kind === 'ul' ? /^- / : /^\d+\. /, b = []; while (lines[i] !== undefined && re.test(lines[i])) b.push(`<li>${inline(lines[i++].replace(re, ''))}</li>`); out.push(`<${kind}>${b.join('')}</${kind}>`); continue; }
+    const b = []; while (lines[i]?.trim() && !/^(- |\d+\. |\||```|@out:)/.test(lines[i])) b.push(lines[i++]); out.push(`<p>${inline(b.join(' '))}</p>`);
+  }
+  return out.join('');
+}
+
+const LEVELS = { B: 'Beginner', I: 'Intermediate', A: 'Advanced', E: 'Experienced (3-5 years)', S: 'Senior' };
+function questions(text, topic, prefix) {
+  return text.trim().split(/\n(?=Q\[)/).map((block, i) => {
+    const g = k => block.split('\n').filter(l => l.startsWith(k + ': ')).map(l => l.slice(3));
+    const [, lv, q] = block.match(/^Q\[(\w)\]: (.*)/);
+    need(g('A')[0] && g('X')[0] && g('F')[0] && g('E')[0], `${prefix} question ${i + 1} is missing a part`);
+    return { id: `${prefix}-q${i + 1}`, topic, level: LEVELS[lv], q, a: inline(g('A')[0]), x: inline(g('X')[0]), f: inline(g('F')[0]), e: inline(g('E')[0]), code: g('C').length ? codeBlock(g('C').join('\n'), prefix === 'sc' ? 'sql' : 'csharp') : '' };
+  });
+}
+function mcqs(text, topic, id) {
+  return text.trim().split(/\n(?=Q: )/).map((block, i) => {
+    const l = block.split('\n'), pick = c => l.filter(x => x.startsWith(c + ' ')).map(x => x.slice(2));
+    need(pick('*').length === 1 && pick('-').length === 3 && pick('=').length === 1, `${id} MCQ ${i + 1} is malformed`);
+    need(new Set([...pick('*'), ...pick('-')]).size === 4, `${id} MCQ ${i + 1} repeats an option`);
+    return { id: `${id}-m${i + 1}`, topic, q: l[0].slice(3), options: [...pick('*'), ...pick('-')], why: inline(pick('=')[0]) };  // option 0 is correct; the app shuffles
+  });
+}
+
+const PARTS = ['intro', 'why', 'hinglish', 'technical', 'analogy', 'diagram', 'steps', 'code', 'lines', 'usecase', 'mistakes', 'practices', 'iq', 'mcq', 'assignment', 'revision'];
+const lessons = C.week1.map(([id]) => {
+  const raw = read(`content/lessons/${id}.md`), [head, ...secs] = raw.split(/^## /m);
+  const meta = Object.fromEntries(head.trim().split('\n').map(l => { const i = l.indexOf(':'); return [l.slice(0, i), l.slice(i + 1).trim()]; }));
+  const s = Object.fromEntries(secs.map(x => { const i = x.indexOf('\n'); return [x.slice(0, i).trim(), x.slice(i + 1).trim()]; }));
+  for (const p of PARTS) if (p !== 'code') need(s[p], `${id} lacks ${p}`);
+  const iq = questions(s.iq, meta.title, id), mcq = mcqs(s.mcq, meta.title, id);
+  need(iq.length >= 10, `${id}: ${iq.length} interview questions`); need(mcq.length >= 10, `${id}: ${mcq.length} MCQs`);
+  const html = {}; for (const k of ['intro', 'why', 'hinglish', 'technical', 'analogy', 'steps', 'lines', 'usecase', 'mistakes', 'practices', 'assignment', 'revision', 'sources']) html[k] = md(s[k]);
+  html.code = `<p>File: <code>labs/${meta.code}</code>. Run it with <code>dotnet run ${meta.code}</code> on the .NET 10 SDK. The <code>PublishAot=false</code> line skips the native compiler, so the file runs without downloading packages.</p>${codeBlock(read(`labs/${meta.code}`))}<p>Real output from .NET 10:</p><pre class="out">${esc(read(`labs/${meta.code.replace('.cs', '.out')}`).trim())}</pre>`;
+  return { id, title: meta.title, module: +meta.module, mins: +meta.mins, diagram: s.diagram, html, iq, mcq };
+});
+
+const region = (file, tag) => { const m = read(`labs/${file}`).match(new RegExp(`(?://|--) <${tag}>\\n([\\s\\S]*?)(?://|--) </${tag}>`)); need(m, `no region ${tag}`); return m?.[1] ?? ''; };
+const challenges = C.challenges.map(c => ({ ...c, problem: inline(c.problem), why: inline(c.why), solution: codeBlock(region(c.file, c.tag), c.file.endsWith('.sql') ? 'sql' : 'csharp'), source: read(`labs/${c.file}`) }));
+const files = ['ai-chatbot/Program.cs', 'ai-chatbot/OpenAiClient.cs', 'ai-chatbot/ConversationStore.cs', 'ai-chatbot/OpenAiOptions.cs', 'ai-chatbot/appsettings.json', 'ai-chatbot/AiChatbot.csproj', 'ai-chatbot/wwwroot/index.html', 'ai-chatbot/Dockerfile', 'ai-chatbot/.dockerignore', 'ai-chatbot/README.md', 'ai-chatbot-tests/FakeOpenAi.cs', 'ai-chatbot-tests/smoke.sh'].map(p => ({ path: p, text: read('projects/' + p) }));
+const guide = C.chatbotGuide.map(([title, text]) => ({ title, html: text === '@files' ? '' : md(text), files: text === '@files' }));
+const glossary = read('content/glossary.txt').trim().split('\n').map(l => { const [term, def, hi, ex, rel] = l.split('|'); need(rel, `glossary: ${l}`); return { term, def, hi, ex, rel: rel.split(', ') }; });
+const scenarios = questions(read('content/scenarios.md'), 'Scenarios', 'sc');
+
+// cross checks
+const all = [...lessons.flatMap(l => l.mcq), ...lessons.flatMap(l => l.iq), ...scenarios];
+const seen = new Map(); for (const q of all) { const k = q.q.toLowerCase().replace(/\W+/g, ' '); need(!seen.has(k), `duplicate: ${q.q}`); seen.set(k, 1); }
+need(new Set(glossary.map(g => g.term.toLowerCase())).size === glossary.length, 'duplicate glossary term');
+for (const m of C.modules) for (const t of m.topics) if (t.lesson) need(lessons.some(l => l.id === t.lesson), `no lesson ${t.lesson}`);
+for (const [l, c] of C.week1) need(challenges.some(x => x.id === c), `no challenge ${c}`);
+const longest = lessons.flatMap(l => l.mcq).filter(q => q.options[0].length > Math.max(...q.options.slice(1).map(o => o.length))).length;
+if (errors.length) { console.error('BUILD FAILED\n' + errors.join('\n')); process.exit(1); }
+
+fs.mkdirSync('docs/data', { recursive: true });
+const put = (n, d) => fs.writeFileSync(`docs/data/${n}.json`, JSON.stringify(d));
+put('lessons', lessons);
+put('course', { modules: C.modules, weeks: C.weeks, week1: C.week1.map(([lesson, exercise, task]) => ({ lesson, exercise, task })), later: C.later, diagrams: C.diagrams, projects: C.projects, guide, files, glossary, scenarios, challenges });
+console.log({ lessons: lessons.length, mcq: lessons.flatMap(l => l.mcq).length, interview: lessons.flatMap(l => l.iq).length + scenarios.length, challenges: challenges.length, glossary: glossary.length, diagrams: C.diagrams.length + lessons.length, topics: C.modules.flatMap(m => m.topics).length, topicsReady: C.modules.flatMap(m => m.topics).filter(t => t.lesson).length, correctIsLongest: longest });

@@ -1,0 +1,11 @@
+ok   chunk overlap
+ok   chunk short text
+ok   chunk empty
+ok   cosine same direction
+ok   cosine orthogonal
+ok   cosine zero vector
+ok   retry succeeds third time
+ok   retry skips permanent errors
+ok   usage top 2
+ok   latest published
+ok   rrf prefers agreement

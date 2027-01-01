@@ -1,0 +1,21 @@
+ tenant |  used_on   |  cost  | running_cost 
+--------+------------+--------+--------------
+ acme   | 2026-12-01 | 0.1000 |       0.1000
+ acme   | 2026-12-02 | 0.4000 |       0.5000
+ acme   | 2026-12-03 | 0.2000 |       0.7000
+ globex | 2026-12-01 | 0.0500 |       0.0500
+ globex | 2026-12-03 | 0.1500 |       0.2000
+(5 rows)
+
+ doc_id | version |     title     
+--------+---------+---------------
+      1 |       2 | Leave policy
+      2 |       1 | Travel policy
+(2 rows)
+
+ doc_id | version |     title     
+--------+---------+---------------
+      1 |       2 | Leave policy
+      2 |       1 | Travel policy
+(2 rows)
+

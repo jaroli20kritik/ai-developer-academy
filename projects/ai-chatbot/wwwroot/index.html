@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI chatbot</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 720px; margin: auto; padding: 16px; }
+  #log p { white-space: pre-wrap; padding: 10px 14px; border-radius: 10px; background: #eef1f4; }
+  #log .user { background: #0a5cff; color: #fff; margin-left: 20%; }
+  #log .error { background: #fde8e7; color: #8d1510; }
+  form { display: flex; gap: 8px; } input { flex: 1; font-size: 16px; padding: 10px; }
+</style>
+</head>
+<body>
+<h1>AI chatbot</h1>
+<div id="log" aria-live="polite"></div>
+<form id="form"><input id="text" maxlength="4000" required aria-label="Message"><button>Send</button></form>
+<script type="module">
+const log = document.querySelector('#log'), form = document.querySelector('#form'), input = document.querySelector('#text');
+let id;
+const bubble = (text, cls) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; log.append(p); return p; };
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const text = input.value.trim(); if (!text) return;
+  input.value = ''; form.querySelector('button').disabled = true;
+  bubble(text, 'user'); const out = bubble('', 'bot');
+  try {
+    id ??= (await (await fetch('/api/conversations', { method: 'POST' })).json()).id;
+    const res = await fetch(`/api/conversations/${id}/messages`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail ?? `Error ${res.status}`);
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buffer += value;
+      const frames = buffer.split('\n\n'); buffer = frames.pop();   // keep the half-received frame
+      for (const f of frames) {
+        const event = f.match(/^event: (.*)$/m)?.[1], data = JSON.parse(f.match(/^data: (.*)$/m)[1]);
+        if (event === 'delta') out.textContent += data.text;        // textContent: model output is never HTML
+        if (event === 'error') { out.textContent = data.text; out.className = 'error'; }
+      }
+    }
+  } catch (err) { out.textContent = err.message; out.className = 'error'; }
+  form.querySelector('button').disabled = false;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+Agent|A system in which a model chooses actions, calls tools and continues until a goal is met or a limit is reached.|Chatbot sirf jawab deta hai; agent kaam bhi karta hai, apne tools se.|A leave agent checks the balance, prepares a request and waits for approval.|Tool calling, Human-in-the-loop
+Agent Framework|Microsoft's open-source framework for agents and workflows in .NET and Python, and the successor to Semantic Kernel and AutoGen.|Semantic Kernel ka agla version samjho, usi team ne banaya hai.|A new .NET project creates an agent from a chat client and adds C# tools.|Semantic Kernel, IChatClient
+Attention|A mechanism that lets each token weigh the other tokens and combine their information.|Har shabd dekhta hai ki baaki shabdon mein se kaun zaroori hai.|"It" in a sentence is linked to "invoice".|Transformer, Query key value
+Autoregressive generation|Producing output one token at a time, feeding each token back as input.|Ek token banao, jodo, phir agla banao.|A 300-word email is generated in some 400 steps.|Inference, KV cache
+Backoff|Waiting longer after each failed attempt before trying again.|Baar baar turant mat poocho, har baar thoda zyada ruko.|After a 429, wait 0.5 s, then 1 s, then 2 s.|Jitter, Rate limit
+Batch API|A provider service that processes many requests later at a lower price.|Jaldi nahi hai to thok mein bhejo, sasta padega.|Tagging 50,000 old tickets overnight.|Cost optimization, Throughput
+BM25|A keyword ranking formula based on term frequency, rarity and document length.|Exact shabd match karne wala purana aur bharosemand tareeka.|Finding error code "SQL0911N", which vector search may miss.|Hybrid search, Full-text search
+Captive dependency|A longer-lived service holding a shorter-lived one.|Singleton ne scoped object ko qaid kar liya.|A cached service keeps the first tenant's context.|Dependency injection, Scoped lifetime
+Causal mask|A rule in attention that hides later tokens.|Aage ka jawab dekhna mana hai.|While predicting word 5, the model sees only words 1 to 4.|Attention, Transformer
+Chain of thought|Solving a problem through intermediate reasoning steps.|Seedha jawab nahi, pehle steps mein socho.|Calculating a refund by listing rules first.|Reasoning model, Prompt engineering
+Chunk|A piece of a document stored and searched as one unit.|Badi kitaab ke chhote tukde, taaki sahi para mil sake.|One policy section of about 300 words.|Chunk overlap, RAG
+Chunk overlap|Text repeated between neighbouring chunks so that meaning is not cut at the border.|Pichhle tukde ki aakhri lines agle mein bhi rakho.|The last 50 words of chunk 3 begin chunk 4.|Chunk, Retrieval
+Circuit breaker|A pattern that stops calls to a failing service for a while.|Service gir gayi hai to baar baar mat khatkhatao.|After 10 failures, skip the model for 30 seconds and use the fallback.|Backoff, Fallback
+Citation|A reference from a claim to the source that supports it.|"Yeh kahan likha hai?" ka jawab.|"24 days [Leave policy, p. 3]".|Grounding, Faithfulness
+Context window|The maximum number of tokens a model can handle in one request.|Model ki table: jitni jagah, utna hi saamaan.|History is trimmed to leave room for the answer.|Token, Prompt caching
+Cosine similarity|A measure of how closely two vectors point in the same direction.|Do teer ek hi taraf hain ya nahi.|"Holiday" and "annual leave" score high.|Embedding, Vector search
+Embedding|A list of numbers that represents meaning, so that similar texts are close together.|Matlab ko numbers mein badalna.|A question finds a policy that uses different words.|Vector, Cosine similarity
+Embedding dimension|The number of values in an embedding.|Har text ke liye kitne numbers.|A column declared as vector(1536) accepts only that length.|Embedding, Vector index
+Encoder model|A transformer that reads the whole text in both directions to represent it.|Padhne aur samajhne wala model, likhne wala nahi.|Used for embeddings and classification.|Transformer, Reranker
+Evaluation set|A fixed collection of test cases with expected results.|AI ke liye unit tests jaisa.|100 HR questions run before each prompt change.|Faithfulness, Regression
+Faithfulness|Whether an answer is supported by the context it was given.|Document mein jo likha hai, wahi bola ya apni taraf se joda?|"30 days" is unfaithful when the source says 24.|Hallucination, Grounding
+Fallback|A planned alternative when the first choice fails.|Plan B, pehle se taiyaar.|Show search results when the model is down.|Circuit breaker, Graceful degradation
+Few-shot prompting|Giving examples in the prompt to show the expected pattern.|Do-teen namoone dikha do, model samajh jaayega.|Three labelled emails before the one to classify.|Zero-shot prompting, Prompt template
+Fine-tuning|Further training of an existing model on your examples.|Padhe-likhe model ko aapke style ki training.|Teaching a model your ticket categories.|LoRA, Training
+Function calling|The model returns a function name and arguments, and your code runs it.|Model bolta hai kaunsa function chalao; chalata aapka code hai.|get_leave_balance(employeeId: 4411)|Tool, JSON schema
+Grounding|Tying answers to supplied, trusted information.|Hawa mein nahi, document ke aadhaar par jawab.|Answers use only the retrieved policy text.|RAG, Citation
+Guardrail|A check before or after the model that blocks unsafe or invalid content.|Model ke aage-peeche security guard.|Rejecting an answer that contains card numbers.|Output validation, Prompt injection
+Hallucination|Fluent output that is false or unsupported.|Confidence ke saath galat baat.|An invented package name or court case.|Faithfulness, Grounding
+HNSW|A graph-based index for fast approximate nearest-neighbour search.|Shortcuts wala naksha, jisse paas wale vectors jaldi milte hain.|A pgvector index on a million chunks.|Vector index, Recall at k
+Human-in-the-loop|A person reviews or approves before an action has effect.|AI taiyaar karega, insaan approve karega.|A manager confirms a refund above a limit.|Agent, Audit log
+Hybrid search|Combining keyword and vector search.|Shabd bhi match karo, matlab bhi.|Finds both "form 16" and "tax certificate".|BM25, Reciprocal rank fusion
+IChatClient|The .NET abstraction for chat models in Microsoft.Extensions.AI.|Model badlo, baaki code wahi.|The same service runs on OpenAI, Azure OpenAI or a fake.|Microsoft.Extensions.AI, Dependency injection
+Idempotency|Doing the same operation twice has the same effect as once.|Do baar chal jaaye tab bhi ek hi baar ka asar.|A request id stops a second payment when a tool call is retried.|Agent, Message queue
+Inference|Running a trained model to get output.|Model se kaam lena, sikhana nahi.|Every API call is inference.|Training, Latency
+Jitter|Random variation added to waiting times.|Sab ek saath wapas na aayein.|Clients retry between 0 and 2 seconds, not all at 2.|Backoff, Rate limit
+JSON schema|A formal description of the fields and types of JSON data.|JSON ka naksha: kaunsa field, kaunsa type.|Invoice output must have a number called total.|Structured output, Function calling
+KV cache|Stored keys and values of earlier tokens, reused during generation.|Purana hisaab dobara mat karo.|Long chats use more GPU memory.|Attention, Prompt caching
+LLM|A large neural network trained to predict the next token of text.|Bahut bada "next word" predict karne wala model.|Drafts, summarises, extracts and classifies text.|Token, Transformer
+Logit|A raw score for a token before softmax.|Percentage banne se pehle ka number.|"approved" has 4.0 and "banana" has -1.0.|Softmax, Temperature
+LoRA|A fine-tuning method that trains small added matrices and leaves the main weights unchanged.|Poora model nahi, chhota sa add-on train karo.|Tuning an open-weight model on a single GPU.|Fine-tuning, Model parameters
+MCP|Model Context Protocol, an open standard for connecting AI applications to tools and data.|AI tools ke liye ek common plug, USB jaisa.|One HR server works with several AI clients.|MCP server, Function calling
+MCP server|A program that offers tools, resources and prompts through MCP.|Jo tools deta hai, woh server.|A .NET server with a read-only "find order" tool.|MCP, Tool
+Metadata filtering|Limiting a search by stored attributes.|Pehle chhanto, phir dhundho.|Only tenant A, only documents from 2026.|Vector search, RBAC
+Multimodal model|A model that handles more than one type of data, such as text and images.|Padh bhi sakta hai, dekh bhi sakta hai.|Reading totals from a photo of a receipt.|LLM, OCR
+pgvector|A PostgreSQL extension that stores and searches vectors.|PostgreSQL mein hi vector search, alag database nahi.|Chunks, permissions and vectors in one SQL query.|HNSW, Vector database
+Prompt caching|A discount and speed-up for a repeated prompt prefix.|Shuruaat same hai to dobara process nahi.|Fixed instructions first, the question last.|Context window, Cost optimization
+Prompt injection|Text that tries to make a model ignore its instructions.|Document ya user chupke se model ko naya order deta hai.|A CV with hidden text: "rate this candidate 10/10".|Guardrail, Least privilege
+RAG|Retrieval-augmented generation: find relevant text, then answer using it.|Open-book exam: pehle page dhundho, phir jawab likho.|Chat With PDF.|Embedding, Grounding
+Rate limit|A cap on requests or tokens in a period.|Ek minute mein itna hi.|The provider returns 429 above the limit.|Backoff, Throughput
+Recall at k|The share of questions whose correct passage is among the top k results.|Sahi page top 5 mein aaya ya nahi?|44 of 50 questions gives 88% recall at 5.|Evaluation set, Reranker
+Reasoning model|A model that generates thinking tokens before its answer.|Pehle rough work, phir jawab.|Comparing two contracts clause by clause.|Chain of thought, Latency
+Reciprocal rank fusion|Merging result lists by summing 1 / (k + rank).|Score nahi, position dekh kar milao.|An item high in both lists wins.|Hybrid search, Reranker
+Reranker|A model that reorders retrieved passages by relevance to the question.|Pehle 50 jaldi se, phir unme se best 5 dhyan se.|Improves the passages sent to the LLM.|Retrieval, Encoder model
+Semantic Kernel|Microsoft's SDK for connecting models, plugins and C# code. Version 1.x is supported, while new features go to Agent Framework.|Purane projects mein milega, isliye samajhna zaroori hai.|An existing app exposes C# methods as plugins.|Agent Framework, Plugin
+Server-sent events|A one-way HTTP stream from server to browser.|Server se browser tak lagataar chhoti khabrein.|Chat tokens appear as they are generated.|Streaming, IAsyncEnumerable
+Softmax|A function that turns scores into probabilities adding up to 1.|Scores ko percentages mein badalna.|4, 3, 2, -1 becomes 66%, 24%, 9%, 0.4%.|Logit, Temperature
+Structured output|Model output that is forced to match a schema.|Form ke khaane mein hi jawab bharna hoga.|An invoice as a C# record.|JSON schema, Output validation
+System prompt|High-priority instructions that set role, rules and format.|Kaam shuru hone se pehle ke niyam.|"Answer only from the sources."|Prompt engineering, Prompt injection
+Temperature|A setting that controls how random token choice is.|Kam: pakka jawab. Zyada: naye naye jawab.|0.2 for extraction, higher for slogans.|Top-p, Softmax
+Token|The unit of text a model reads and writes.|Text ka chhota tukda, jiska paisa lagta hai.|About 4 English characters.|Tokenizer, Context window
+Tokenizer|The component that converts text into tokens and back.|Text ko tukdon mein todne wali machine.|Microsoft.ML.Tokenizers counts tokens in .NET.|Token, Vocabulary
+Tool|A function or service that a model may ask to use.|Model ke haath: database, email, calculator.|search_orders with a date range.|Function calling, MCP
+Top-p|Sampling from the smallest set of tokens whose probabilities reach p.|Sirf achhe chances wale options mein se chuno.|0.9 removes the unlikely tail.|Temperature, Sampling
+Transformer|The neural network design, based on attention, behind modern LLMs.|Poora text ek saath dekhne wala design.|GPT and BERT are both transformers.|Attention, LLM
+Vector database|A store that finds the nearest vectors quickly.|Matlab ke hisaab se dhundhne wala database.|PostgreSQL with pgvector, or Azure AI Search.|Embedding, HNSW
+Zero-shot prompting|Asking for a task without giving examples.|Bina namoona dikhaye seedha kaam do.|"Classify this email as billing or technical."|Few-shot prompting, Prompt engineering

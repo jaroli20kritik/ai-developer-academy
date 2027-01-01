@@ -1,0 +1,8 @@
+ok   streams an answer
+ok   history reaches the model
+ok   retries a rate limit
+ok   does not retry exhausted quota
+ok   reports a broken stream
+ok   failed turns are not saved
+ok   rejects empty text
+ok   unknown conversation is 404
